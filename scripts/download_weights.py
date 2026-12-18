@@ -10,8 +10,26 @@ Steps:
 """
 
 import argparse
+from pathlib import Path
+from urllib.request import urlretrieve
 
 parser = argparse.ArgumentParser(description="Input a model size to download.")
 parser.add_argument("model", type=str.lower, choices=["nano","tiny","s","m","l","x"], help="YOLOX model size")
 args = parser.parse_args()
-print(args.model)
+
+downloads = Path("weights") / f"yolox_{args.model}.onnx"
+if downloads.exists():
+    print(f"{downloads} already exists, nothing to do.")
+    raise SystemExit(0)
+else:
+    url = f"https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/{downloads.name}"
+    part = Path("weights") / f"{downloads.name}.part"
+    _, headers = urlretrieve(url, part)
+
+expected = int(headers["Content-Length"])
+actual = part.stat().st_size
+if actual == expected:
+    part.rename(downloads)
+else:
+    part.unlink()
+    raise SystemExit(f"Size mismatch: got {actual} bytes, expected {expected} bytes")
